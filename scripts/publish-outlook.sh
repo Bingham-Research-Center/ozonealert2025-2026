@@ -1,12 +1,12 @@
 #!/bin/bash
 # Publish outlook markdown to website
-# Usage: publish-outlook.sh "YYYYMMDD HH:MM am/pm MST/MDT" <markdown-file>
+# Usage: publish-outlook.sh YYYYMMDDHHMM <markdown-file>
 
 set -e
 
 if [ "$#" -ne 2 ]; then
-    echo "Usage: $0 \"YYYYMMDD HH:MM am/pm MST/MDT\" <markdown-file>"
-    echo "Example: $0 \"20260105 02:30 pm MST\" outlook-draft.md"
+    echo "Usage: $0 YYYYMMDDHHMM <markdown-file>"
+    echo "Example: $0 202601051430 outlook-draft.md"
     exit 1
 fi
 
@@ -20,33 +20,16 @@ if [ ! -f "$SOURCE_FILE" ]; then
     exit 1
 fi
 
-# Parse datetime: "YYYYMMDD HH:MM am/pm MST/MDT"
-if ! echo "$DATETIME" | grep -qE '^[0-9]{8} [0-9]{2}:[0-9]{2} (am|pm) (MST|MDT)$'; then
-    echo "Error: Invalid datetime format. Expected: YYYYMMDD HH:MM am/pm MST/MDT"
-    echo "Example: 20260105 02:30 pm MST"
+# Validate datetime format: YYYYMMDDHHMM (12 digits)
+if ! echo "$DATETIME" | grep -qE '^[0-9]{12}$'; then
+    echo "Error: Invalid datetime format. Expected: YYYYMMDDHHMM (12 digits)"
+    echo "Example: 202601051430"
     exit 1
 fi
 
 # Extract components
-YYYYMMDD=$(echo "$DATETIME" | awk '{print $1}')
-TIME=$(echo "$DATETIME" | awk '{print $2}')
-AMPM=$(echo "$DATETIME" | awk '{print $3}')
-TZ=$(echo "$DATETIME" | awk '{print $4}')
-
-# Convert to 24-hour format and remove colon
-HOUR=$(echo "$TIME" | cut -d':' -f1)
-MINUTE=$(echo "$TIME" | cut -d':' -f2)
-
-# Convert to 24-hour format
-if [ "$AMPM" = "pm" ] && [ "$HOUR" -ne 12 ]; then
-    HOUR=$((HOUR + 12))
-elif [ "$AMPM" = "am" ] && [ "$HOUR" -eq 12 ]; then
-    HOUR=0
-fi
-
-# Format hour with leading zero if needed
-HOUR=$(printf "%02d" $HOUR)
-HHMM="${HOUR}${MINUTE}"
+YYYYMMDD="${DATETIME:0:8}"
+HHMM="${DATETIME:8:4}"
 
 # Create filename: outlook_YYYYMMDD_HHMM.md
 FILENAME="outlook_${YYYYMMDD}_${HHMM}.md"
